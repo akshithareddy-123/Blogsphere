@@ -50,12 +50,16 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
+    const status = error.response?.status;
+    const respData = error.response?.data;
+    const isNonJsonPayload = typeof respData !== 'object' || respData === null;
     const shouldFallback =
       !rawApiUrl &&
       !error.config?.__retriedDemo &&
       (!error.response ||
-        isHtmlPayload(error.response.data) ||
-        (error.response.status >= 500 && typeof error.response.data !== 'object'));
+        isHtmlPayload(respData) ||
+        status === 405 ||
+        (status >= 404 && isNonJsonPayload));
 
     if (shouldFallback && error.config) {
       fallbackActive = true;
