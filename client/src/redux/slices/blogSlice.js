@@ -112,16 +112,19 @@ const blogSlice = createSlice({
       // Details
       .addCase(fetchBlogDetails.pending, (state) => {
         state.detailsLoading = true;
+        state.activeBlog = null;
+        state.error = null;
       })
       .addCase(fetchBlogDetails.fulfilled, (state, action) => {
         state.detailsLoading = false;
-        state.activeBlog = action.payload.blog;
-        state.isLiked = action.payload.isLiked;
-        state.isBookmarked = action.payload.isBookmarked;
+        state.activeBlog = action.payload?.blog || null;
+        state.isLiked = !!action.payload?.isLiked;
+        state.isBookmarked = !!action.payload?.isBookmarked;
       })
       .addCase(fetchBlogDetails.rejected, (state, action) => {
         state.detailsLoading = false;
-        state.error = action.error.message;
+        state.activeBlog = null;
+        state.error = action.error?.message;
       })
       // Like
       .addCase(toggleLike.fulfilled, (state, action) => {

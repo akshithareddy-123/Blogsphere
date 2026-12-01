@@ -20,9 +20,10 @@ export default function CommentSection({ blogId }) {
   const fetchComments = async () => {
     try {
       const { data } = await api.get(`/comments/blog/${blogId}`);
-      setComments(data.comments);
+      setComments(data.comments || []);
     } catch (err) {
       console.error('Failed to load comments:', err);
+      setComments([]);
     } finally {
       setLoading(false);
     }

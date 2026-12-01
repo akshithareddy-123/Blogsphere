@@ -41,11 +41,16 @@ const notificationSlice = createSlice({
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
         state.loading = false;
-        state.notifications = action.payload.notifications;
-        state.unreadCount = action.payload.unreadCount;
+        state.notifications = Array.isArray(action.payload?.notifications) ? action.payload.notifications : [];
+        state.unreadCount = action.payload?.unreadCount || 0;
+      })
+      .addCase(fetchNotifications.rejected, (state) => {
+        state.loading = false;
       })
       .addCase(markAsRead.fulfilled, (state, action) => {
-        const index = state.notifications.findIndex((n) => n._id === action.payload._id);
+        const targetId = action.payload?._id;
+        if (!targetId) return;
+        const index = state.notifications.findIndex((n) => n._id === targetId);
         if (index !== -1 && !state.notifications[index].isRead) {
           state.notifications[index].isRead = true;
           state.unreadCount = Math.max(0, state.unreadCount - 1);

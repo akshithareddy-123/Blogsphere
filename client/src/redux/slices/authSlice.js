@@ -3,7 +3,8 @@ import api from '../../services/api';
 import { getSocket } from '../../services/socket';
 
 // Load stored auth safely
-const storedToken = typeof window !== 'undefined' ? localStorage.getItem('blogsphere_token') : null;
+const rawToken = typeof window !== 'undefined' ? localStorage.getItem('blogsphere_token') : null;
+const storedToken = rawToken && rawToken !== 'undefined' && rawToken !== 'null' ? rawToken : null;
 let storedUser = null;
 try {
   const raw = typeof window !== 'undefined' ? localStorage.getItem('blogsphere_user') : null;
@@ -14,42 +15,46 @@ try {
   storedUser = null;
 }
 
+if (typeof window !== 'undefined' && (!storedToken || !storedUser)) {
+  localStorage.removeItem('blogsphere_token');
+  localStorage.removeItem('blogsphere_user');
+}
+
+const persistAuthSession = (data) => {
+  if (!data?.token || !data?.user?._id) {
+    throw new Error('Invalid authentication response from server');
+  }
+  localStorage.setItem('blogsphere_token', data.token);
+  localStorage.setItem('blogsphere_user', JSON.stringify(data.user));
+  const socket = getSocket();
+  if (socket) socket.emit('join_user', data.user._id);
+  return data;
+};
+
 export const login = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/login', credentials);
-    localStorage.setItem('blogsphere_token', data.token);
-    localStorage.setItem('blogsphere_user', JSON.stringify(data.user));
-    const socket = getSocket();
-    if (socket) socket.emit('join_user', data.user._id);
-    return data;
+    return persistAuthSession(data);
   } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Login failed');
+    return rejectWithValue(err.response?.data?.message || err.message || 'Login failed');
   }
 });
 
 export const register = createAsyncThunk('auth/register', async (userData, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/register', userData);
-    localStorage.setItem('blogsphere_token', data.token);
-    localStorage.setItem('blogsphere_user', JSON.stringify(data.user));
-    const socket = getSocket();
-    if (socket) socket.emit('join_user', data.user._id);
-    return data;
+    return persistAuthSession(data);
   } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Registration failed');
+    return rejectWithValue(err.response?.data?.message || err.message || 'Registration failed');
   }
 });
 
 export const googleAuth = createAsyncThunk('auth/googleAuth', async (googleData, { rejectWithValue }) => {
   try {
     const { data } = await api.post('/auth/google', googleData);
-    localStorage.setItem('blogsphere_token', data.token);
-    localStorage.setItem('blogsphere_user', JSON.stringify(data.user));
-    const socket = getSocket();
-    if (socket) socket.emit('join_user', data.user._id);
-    return data;
+    return persistAuthSession(data);
   } catch (err) {
-    return rejectWithValue(err.response?.data?.message || 'Google login failed');
+    return rejectWithValue(err.response?.data?.message || err.message || 'Google login failed');
   }
 });
 
@@ -58,7 +63,7 @@ const authSlice = createSlice({
   initialState: {
     user: storedUser,
     token: storedToken,
-    isAuthenticated: !!storedToken,
+    isAuthenticated: !!(storedToken && storedUser),
     loading: false,
     error: null,
   },
@@ -112,10 +117,19 @@ const authSlice = createSlice({
         state.error = action.payload;
       })
       // Google Auth
+      .addCase(googleAuth.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(googleAuth.fulfilled, (state, action) => {
+        state.loading = false;
         state.isAuthenticated = true;
         state.user = action.payload.user;
         state.token = action.payload.token;
+      })
+      .addCase(googleAuth.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
       });
   },
 });

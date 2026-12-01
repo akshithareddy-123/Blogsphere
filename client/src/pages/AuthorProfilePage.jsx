@@ -60,25 +60,37 @@ export default function AuthorProfilePage() {
       setTabLoading(true);
 
       if (activeTab === 'published') {
-        api.get(`/users/${author.username}/blogs?status=published`).then(({ data }) => {
-          setBlogs(data.blogs || []);
-          setTabLoading(false);
-        });
+        api
+          .get(`/users/${author.username}/blogs?status=published`)
+          .then(({ data }) => {
+            setBlogs(data.blogs || []);
+          })
+          .catch(() => setBlogs([]))
+          .finally(() => setTabLoading(false));
       } else if (activeTab === 'drafts' && isOwnProfile) {
-        api.get(`/users/${author.username}/blogs?status=draft`).then(({ data }) => {
-          setDrafts(data.blogs || []);
-          setTabLoading(false);
-        });
+        api
+          .get(`/users/${author.username}/blogs?status=draft`)
+          .then(({ data }) => {
+            setDrafts(data.blogs || []);
+          })
+          .catch(() => setDrafts([]))
+          .finally(() => setTabLoading(false));
       } else if (activeTab === 'bookmarks' && isOwnProfile) {
-        api.get('/users/me/bookmarks').then(({ data }) => {
-          setBookmarks((data.bookmarks || []).map((b) => b.blog).filter(Boolean));
-          setTabLoading(false);
-        });
+        api
+          .get('/users/me/bookmarks')
+          .then(({ data }) => {
+            setBookmarks((data.bookmarks || []).map((b) => b.blog).filter(Boolean));
+          })
+          .catch(() => setBookmarks([]))
+          .finally(() => setTabLoading(false));
       } else if (activeTab === 'likes' && isOwnProfile) {
-        api.get('/users/me/liked').then(({ data }) => {
-          setLikedPosts((data.likes || []).map((l) => l.blog).filter(Boolean));
-          setTabLoading(false);
-        });
+        api
+          .get('/users/me/liked')
+          .then(({ data }) => {
+            setLikedPosts((data.likes || []).map((l) => l.blog).filter(Boolean));
+          })
+          .catch(() => setLikedPosts([]))
+          .finally(() => setTabLoading(false));
       } else {
         setTabLoading(false);
       }

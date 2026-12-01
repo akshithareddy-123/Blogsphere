@@ -43,7 +43,12 @@ export default function App() {
   // Initialize socket and attach real-time notification listener
   useEffect(() => {
     if (isAuthenticated && user?._id) {
+      // Fetch latest notifications on startup
+      dispatch(fetchNotifications());
+
       const socket = getSocket();
+      if (!socket) return;
+
       socket.emit('join_user', user._id);
 
       const handleNotification = (notif) => {
@@ -51,9 +56,6 @@ export default function App() {
       };
 
       socket.on('notification', handleNotification);
-
-      // Fetch latest notifications on startup
-      dispatch(fetchNotifications());
 
       return () => {
         socket.off('notification', handleNotification);

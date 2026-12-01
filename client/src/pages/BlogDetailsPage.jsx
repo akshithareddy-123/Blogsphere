@@ -92,13 +92,31 @@ export default function BlogDetailsPage() {
     }
   };
 
-  if (detailsLoading || !activeBlog) {
+  if (detailsLoading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-slate-400">
           <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
           <span className="text-xs">Loading story...</span>
         </div>
+      </div>
+    );
+  }
+
+  if (!activeBlog) {
+    return (
+      <div className="max-w-md mx-auto my-24 p-8 glass-card rounded-3xl border border-slate-800 text-center space-y-4">
+        <BookOpen className="w-12 h-12 text-brand-400 mx-auto" />
+        <h2 className="text-2xl font-display font-bold text-white">Story Not Found</h2>
+        <p className="text-sm text-slate-400">
+          This article could not be loaded or may have been removed.
+        </p>
+        <Link
+          to="/feed"
+          className="inline-block px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 font-semibold text-xs text-white transition"
+        >
+          Back to Feed
+        </Link>
       </div>
     );
   }
